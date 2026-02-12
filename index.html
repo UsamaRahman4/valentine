@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Question For You</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a0a0a;
+            font-family: 'Georgia', serif;
+            overflow: hidden;
+        }
+
+        /* Chessboard background */
+        .chess-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            background-image:
+                linear-gradient(45deg, rgba(194, 24, 91, 0.08) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(194, 24, 91, 0.08) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(194, 24, 91, 0.08) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(194, 24, 91, 0.08) 75%);
+            background-size: 80px 80px;
+            background-position: 0 0, 0 40px, 40px -40px, -40px 0px;
+        }
+
+        /* Floating chess pieces */
+        .pieces-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .floating-piece {
+            position: absolute;
+            opacity: 0.15;
+            animation: floatUp linear infinite;
+            filter: grayscale(0.3);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.15; }
+            90% { opacity: 0.15; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(30, 10, 15, 0.95), rgba(60, 15, 30, 0.95));
+            border: 2px solid rgba(194, 24, 91, 0.4);
+            border-radius: 24px;
+            padding: 48px 40px;
+            text-align: center;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.5),
+                0 0 40px rgba(194, 24, 91, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            z-index: 1;
+            max-width: 500px;
+            width: 90%;
+            position: relative;
+            overflow: visible;
+        }
+
+        /* Chess piece decorations on card corners */
+        .card::before {
+            content: '♚';
+            position: absolute;
+            top: 12px; left: 16px;
+            font-size: 22px;
+            opacity: 0.2;
+            color: #e91e63;
+        }
+        .card::after {
+            content: '♛';
+            position: absolute;
+            top: 12px; right: 16px;
+            font-size: 22px;
+            opacity: 0.2;
+            color: #e91e63;
+        }
+
+        .icon {
+            font-size: 70px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .chess-heart {
+            display: inline-block;
+            animation: wiggle 2s ease-in-out infinite;
+        }
+
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        .question {
+            font-size: 28px;
+            color: #f48fb1;
+            margin-bottom: 32px;
+            line-height: 1.4;
+            text-shadow: 0 2px 10px rgba(233, 30, 99, 0.3);
+        }
+
+        .buttons {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            min-height: 100px;
+            position: relative;
+        }
+
+        button {
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .btn-yes {
+            background: linear-gradient(135deg, #e91e63, #c2185b);
+            color: white;
+            font-size: 20px;
+            padding: 16px 40px;
+            box-shadow: 0 4px 20px rgba(233, 30, 99, 0.5);
+            position: relative;
+            z-index: 2;
+        }
+
+        .btn-yes:hover {
+            box-shadow: 0 6px 30px rgba(233, 30, 99, 0.7);
+            transform: scale(1.05);
+        }
+
+        .btn-no {
+            background: rgba(255, 255, 255, 0.1);
+            color: #aaa;
+            font-size: 20px;
+            padding: 16px 40px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 2;
+        }
+
+        .btn-no:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-no.dodging {
+            position: fixed;
+            z-index: 100;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #f48fb1;
+            margin-top: 16px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            font-style: italic;
+            min-height: 20px;
+        }
+
+        /* YES screen */
+        .yes-screen {
+            display: none;
+        }
+
+        .yes-screen .big-heart {
+            font-size: 100px;
+            display: block;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .yes-screen h1 {
+            font-size: 36px;
+            color: #f48fb1;
+            margin: 16px 0 8px;
+            text-shadow: 0 2px 15px rgba(233, 30, 99, 0.4);
+        }
+
+        .yes-screen p {
+            font-size: 18px;
+            color: #f8bbd0;
+            line-height: 1.6;
+        }
+
+        .confetti-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .confetti {
+            position: absolute;
+            top: -10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Kick-out animation */
+        @keyframes kickedOut {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+            20% { transform: translate(-30px, -20px) rotate(-20deg); opacity: 1; }
+            100% { transform: translate(200vw, -50vh) rotate(720deg); opacity: 0; }
+        }
+
+        @keyframes yesKick {
+            0% { transform: translateX(0); }
+            15% { transform: translateX(-20px); }
+            30% { transform: translateX(40px); }
+            50% { transform: translateX(0); }
+        }
+
+        .kicked-out {
+            animation: kickedOut 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+            pointer-events: none;
+        }
+
+        .yes-kicking {
+            animation: yesKick 0.6s ease-out;
+        }
+
+        /* Checkmate banner */
+        .checkmate {
+            font-size: 13px;
+            color: #f48fb1;
+            opacity: 0;
+            transition: opacity 0.5s;
+            margin-top: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chess-bg"></div>
+<div class="pieces-bg" id="piecesBg"></div>
+
+<div class="card">
+    <!-- Question screen -->
+    <div class="question-screen" id="questionScreen">
+        <span class="icon"><span class="chess-heart">♟</span>❤️<span class="chess-heart">♟</span></span>
+        <div class="question">Will you be my Valentine? 💕</div>
+        <div class="buttons" id="buttonsContainer">
+            <button class="btn-yes" id="btnYes" onclick="sayYes()">Yes! ♥</button>
+            <button class="btn-no" id="btnNo" onclick="sayNo()">No</button>
+        </div>
+        <div class="subtitle" id="subtitle"></div>
+        <div class="checkmate" id="checkmate">♚ Checkmate ♚</div>
+    </div>
+
+    <!-- Yes screen -->
+    <div class="yes-screen" id="yesScreen">
+        <span class="big-heart">♚♥️♛</span>
+        <h1>Checkmate! 🎉</h1>
+        <p>I knew you'd say yes!<br>You just made me the happiest person ever!<br>👑 My Boobla 👑</p>
+    </div>
+</div>
+
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+    let noCount = 0;
+    const SHRINK_PHASE = 8;     // clicks 1-8: shrink/grow
+    const DODGE_PHASE = 16;     // clicks 9-16: button dodges
+    const KICK_PHASE = 17;      // click 17: yes kicks no out
+
+    const messages = [
+        // Shrink phase (1-8)
+        "Are you sure? 🥺",
+        "Really really sure? ♟️",
+        "Think again! 💔",
+        "You're breaking my heart... 😢",
+        "That's not a legal move! ♞",
+        "Even the pawns are judging you... 🫣",
+        "The king demands you reconsider! ♚",
+        "Your queen would never say no... ♛",
+        // Dodge phase (9-16)
+        "Ha! No just learned to dodge! 😏",
+        "Too slow! ♝",
+        "Nice try, but No is running away! 🏃",
+        "You'll never catch it! 😆",
+        "No is playing defense now! ♜",
+        "Knight move! Bet you didn't expect that ♞",
+        "Getting tired? Just click Yes! 🥱",
+        "Last chance before checkmate... ♛",
+        // Kick phase (17)
+        "CHECKMATE! ♚💕",
+    ];
+
+    let isDodging = false;
+
+    function sayNo() {
+        noCount++;
+        const btnYes = document.getElementById('btnYes');
+        const btnNo = document.getElementById('btnNo');
+        const subtitle = document.getElementById('subtitle');
+
+        // Show message
+        const msg = messages[Math.min(noCount - 1, messages.length - 1)];
+        subtitle.textContent = msg;
+        subtitle.style.opacity = '1';
+
+        if (noCount <= SHRINK_PHASE) {
+            // Phase 1: Grow Yes, Shrink No
+            const yesFontSize = 20 + noCount * 2;
+            btnYes.style.fontSize = yesFontSize + 'px';
+            btnYes.style.padding = (16 + noCount * 2) + 'px ' + (40 + noCount * 4) + 'px';
+
+            const noFontSize = Math.max(10, 20 - noCount * 1.2);
+            const noPadding = Math.max(6, 16 - noCount * 1.2);
+            btnNo.style.fontSize = noFontSize + 'px';
+            btnNo.style.padding = noPadding + 'px ' + Math.max(12, 40 - noCount * 3) + 'px';
+
+        } else if (noCount <= DODGE_PHASE) {
+            // Phase 2: No button starts dodging around the screen
+            if (!isDodging) {
+                isDodging = true;
+                btnNo.classList.add('dodging');
+                btnNo.style.fontSize = '16px';
+                btnNo.style.padding = '12px 28px';
+            }
+            moveNoButton();
+
+        } else if (noCount === KICK_PHASE) {
+            // Phase 3: Yes kicks No out!
+            kickOutNo();
+        }
+    }
+
+    function moveNoButton() {
+        const btnNo = document.getElementById('btnNo');
+        const pad = 60;
+        const maxX = window.innerWidth - pad * 2;
+        const maxY = window.innerHeight - pad * 2;
+        const randomX = pad + Math.random() * maxX;
+        const randomY = pad + Math.random() * maxY;
+        btnNo.style.left = randomX + 'px';
+        btnNo.style.top = randomY + 'px';
+    }
+
+
+    function kickOutNo() {
+        const btnYes = document.getElementById('btnYes');
+        const btnNo = document.getElementById('btnNo');
+        const subtitle = document.getElementById('subtitle');
+        const checkmate = document.getElementById('checkmate');
+
+        // Move No back near Yes for the kick
+        if (btnNo.classList.contains('dodging')) {
+            btnNo.classList.remove('dodging');
+            btnNo.style.left = '';
+            btnNo.style.top = '';
+            btnNo.style.position = 'relative';
+        }
+
+        // Brief pause then kick
+        setTimeout(() => {
+            btnYes.classList.add('yes-kicking');
+            setTimeout(() => {
+                btnNo.classList.add('kicked-out');
+                checkmate.style.opacity = '1';
+                subtitle.textContent = '♚ No was never an option ♛';
+
+            }, 250);
+        }, 400);
+    }
+
+    function sayYes() {
+        document.getElementById('questionScreen').style.display = 'none';
+        document.getElementById('yesScreen').style.display = 'block';
+
+        // Remove dodging no if still present
+        const btnNo = document.getElementById('btnNo');
+        btnNo.style.display = 'none';
+
+        launchConfetti();
+    }
+
+    // Floating chess pieces background
+    function createFloatingPieces() {
+        const container = document.getElementById('piecesBg');
+        const pieces = ['♔', '♕', '♖', '♗', '♘', '♙', '♚', '♛', '♜', '♝', '♞', '♟', '❤️', '💕'];
+        for (let i = 0; i < 25; i++) {
+            const piece = document.createElement('span');
+            piece.className = 'floating-piece';
+            piece.textContent = pieces[Math.floor(Math.random() * pieces.length)];
+            piece.style.left = Math.random() * 100 + '%';
+            piece.style.fontSize = (18 + Math.random() * 28) + 'px';
+            piece.style.animationDuration = (10 + Math.random() * 15) + 's';
+            piece.style.animationDelay = Math.random() * 12 + 's';
+            piece.style.color = Math.random() > 0.5 ? '#f48fb1' : '#ffffff';
+            container.appendChild(piece);
+        }
+    }
+
+    // Confetti with chess pieces
+    function launchConfetti() {
+        const container = document.getElementById('confettiContainer');
+        const colors = ['#e91e63', '#ff4081', '#f50057', '#ff80ab', '#f8bbd0', '#ffeb3b', '#ff5722', '#fff'];
+
+        // Regular confetti
+        for (let i = 0; i < 80; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + '%';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.width = (6 + Math.random() * 8) + 'px';
+            confetti.style.height = (6 + Math.random() * 8) + 'px';
+            confetti.style.animationDuration = (2 + Math.random() * 3) + 's';
+            confetti.style.animationDelay = Math.random() * 2 + 's';
+            container.appendChild(confetti);
+        }
+
+        // Chess piece confetti
+        const chessPieces = ['♔', '♕', '♗', '♘', '❤️', '♚', '♛'];
+        for (let i = 0; i < 15; i++) {
+            const piece = document.createElement('span');
+            piece.className = 'confetti';
+            piece.textContent = chessPieces[Math.floor(Math.random() * chessPieces.length)];
+            piece.style.left = Math.random() * 100 + '%';
+            piece.style.fontSize = (16 + Math.random() * 20) + 'px';
+            piece.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+            piece.style.animationDelay = Math.random() * 2 + 's';
+            piece.style.background = 'none';
+            container.appendChild(piece);
+        }
+    }
+
+    createFloatingPieces();
+</script>
+
+</body>
+</html>
